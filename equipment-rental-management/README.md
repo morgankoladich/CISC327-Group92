@@ -67,7 +67,139 @@ The overdue endpoint excludes already returned rentals and rentals due today.
 
 ## Tests
 
+Run the existing unit and integration tests:
+
 ```bash
-python -m pytest -v
+python -m pytest tests --ignore=tests/e2e -v
 ```
 
+## Assignment 4: End-to-End Testing and Docker
+
+### Prerequisites
+
+- Python 3.12
+- pip
+- Docker Desktop or Docker Engine
+- Playwright with Chromium
+
+Run all commands from the `equipment-rental-management` directory.
+
+### Playwright Setup
+
+Activate the virtual environment and install the required dependencies:
+
+```bash
+source .venv/bin/activate
+pip install -r requirements.txt
+python -m playwright install chromium
+```
+
+### End-to-End Testing Locally
+
+Start the Flask application in one terminal:
+
+```bash
+python run.py
+```
+
+In a separate terminal, activate the virtual environment and run:
+
+```bash
+source .venv/bin/activate
+python -m pytest tests/e2e -v --headed
+```
+
+To run Mattox's individual tests:
+
+```bash
+python -m pytest tests/e2e/test_a4_mattox.py -v --headed
+```
+
+The E2E tests use Playwright to simulate browser interactions, verify successful workflows, and check invalid-input scenarios. Tests are designed to run independently without relying on records created by previous tests.
+
+### Docker Installation
+
+Install Docker Desktop or Docker Engine and verify the installation:
+
+```bash
+docker --version
+```
+
+### Building the Docker Image
+
+```bash
+docker build -t cisc327-a4 .
+```
+
+### Running the Docker Container
+
+Stop the local Flask application before starting Docker to avoid a port conflict.
+
+```bash
+docker run --rm --name cisc327-a4-container -p 5000:5000 cisc327-a4
+```
+
+The application listens on `0.0.0.0` inside the container and exposes port `5000`.
+
+Open the application in a browser:
+
+http://127.0.0.1:5000/
+
+Verify that the container is running and responding to HTTP requests:
+
+```bash
+docker ps
+curl -I http://127.0.0.1:5000/ui/renters
+```
+
+### End-to-End Testing Against Docker
+
+With the Docker container running, open a separate terminal and execute:
+
+```bash
+source .venv/bin/activate
+python -m pytest tests/e2e -v --headed
+```
+
+The same E2E tests are used for both the local Flask application and the Docker container without modifying the test scripts.
+
+### Member A Test Results
+
+| Test Scenario | Local Flask | Docker |
+|---|---|---|
+| Successful renter registration | Passed | Passed |
+| Invalid email rejection | Passed | Passed |
+
+Both Member A tests passed in both environments.
+
+### Stopping the Docker Container
+
+```bash
+docker stop cisc327-a4-container
+```
+
+Alternatively, press Ctrl+C in the terminal running the container.
+
+### Docker Hub
+
+The Docker image is available at:
+
+https://hub.docker.com/r/moluwa/cisc327-a4
+
+Download the published image:
+
+```bash
+docker pull moluwa/cisc327-a4:latest
+```
+
+Run the published image:
+
+```bash
+docker run --rm -p 5000:5000 moluwa/cisc327-a4:latest
+```
+
+### Data Persistence
+
+The application uses in-memory data storage. All equipment, renter, and rental records are lost when the application restarts or the Docker container stops.
+
+No external database, persistent volumes, or Docker Compose configuration is required.
